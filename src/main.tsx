@@ -9,6 +9,9 @@ import Products from "./pages/products";
 import Checkout from "./pages/checkout";
 import Navbar from "./components/Navbar";
 
+// ⬇️ NEW
+import { CartProvider } from "./context/CartContext";
+
 const withNav = (el: JSX.Element) => (
   <>
     <Navbar />
@@ -24,7 +27,10 @@ const router = createBrowserRouter([
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <RouterProvider router={router} />
+    {/* ⬇️ Wrap your app with the provider */}
+    <CartProvider>
+      <RouterProvider router={router} />
+    </CartProvider>
   </React.StrictMode>
 );
 

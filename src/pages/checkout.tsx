@@ -1,66 +1,59 @@
+import { Link } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 
-function money(n: number) {
-  return `$${(n / 100).toFixed(2)}`;
-}
-
 export default function Checkout() {
-  const { cart, changeQty, removeFromCart, totalItems, totalPrice, clearCart } = useCart();
+  const { items, addToCart, decFromCart, removeFromCart, clearCart } = useCart();
 
-  if (cart.length === 0) {
+  const total = items.reduce((sum, it) => sum + it.price * it.qty, 0);
+
+  if (!items.length) {
     return (
-      <>
+      <div>
         <h1>Checkout</h1>
-        <p>Your cart is empty.</p>
-      </>
+        <p className="muted">Your cart is empty.</p>
+        <Link to="/products" className="btn">Continue shopping</Link>
+      </div>
     );
   }
 
   return (
-    <>
+    <div>
       <h1>Checkout</h1>
-      <table style={{ width: "100%", borderCollapse: "collapse", marginTop: 8 }}>
-        <thead>
-          <tr>
-            <th align="left">Item</th>
-            <th>Qty</th>
-            <th align="right">Price</th>
-            <th align="right">Subtotal</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          {cart.map((it) => (
-            <tr key={it.id} style={{ borderTop: "1px solid #eee" }}>
-              <td style={{ padding: "10px 8px" }}>{it.name}</td>
-              <td style={{ textAlign: "center" }}>
-                <button onClick={() => changeQty(it.id, -1)}>-</button>
-                <span style={{ margin: "0 8px" }}>{it.qty}</span>
-                <button onClick={() => changeQty(it.id, +1)}>+</button>
-              </td>
-              <td style={{ textAlign: "right" }}>{money(it.price)}</td>
-              <td style={{ textAlign: "right" }}>{money(it.price * it.qty)}</td>
-              <td style={{ textAlign: "right" }}>
-                <button onClick={() => removeFromCart(it.id)}>Remove</button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
 
-      <div style={{ marginTop: 16, display: "flex", justifyContent: "space-between" }}>
-        <div>
-          <strong>Items:</strong> {totalItems}
-        </div>
-        <div>
-          <strong>Total:</strong> {money(totalPrice)}
+      <ul className="cart-list">
+        {items.map(it => (
+          <li key={it.id} className="cart-item">
+            <div className="cart-info">
+              <div className="cart-name">{it.name}</div>
+              <div className="muted">${it.price.toFixed(2)} × {it.qty}</div>
+              <div className="qty">
+                <button className="btn btn-secondary" onClick={() => decFromCart(it.id)}>-</button>
+                <span className="qty-num">{it.qty}</span>
+                <button className="btn" onClick={() => addToCart(it)}>+</button>
+              </div>
+            </div>
+
+            <div className="cart-actions">
+              <strong>${(it.price * it.qty).toFixed(2)}</strong>
+              <button className="btn btn-secondary" onClick={() => removeFromCart(it.id)}>
+                Remove
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      <div className="total-row">
+        <button className="btn btn-secondary" onClick={clearCart}>Clear cart</button>
+        <div className="total">
+          Total: <strong>${total.toFixed(2)}</strong>
         </div>
       </div>
 
-      <div style={{ marginTop: 16, display: "flex", gap: 12 }}>
-        <button onClick={clearCart}>Clear cart</button>
-        <button>Proceed to payment</button>
+      <div style={{ marginTop: 12 }}>
+        <Link to="/products" className="link">Continue shopping</Link>
       </div>
-    </>
+    </div>
   );
 }
+

@@ -1,69 +1,79 @@
-import { createContext, useContext, useMemo, useState, ReactNode, useEffect } from "react";
+// src/context/CartContext.tsx
+import { createContext, useContext, useReducer, ReactNode } from "react";
 import type { Product } from "../types";
 
-export type CartItem = Product & { qty: number };
+type CartItem = Product & { qty: number };
+type CartState = { items: CartItem[] };
 
-type CartContextType = {
-  cart: CartItem[];
+type Action =
+  | { type: "ADD"; product: Product }
+  | { type: "DEC"; id: number }
+  | { type: "REMOVE"; id: number }
+  | { type: "CLEAR" };
+
+const initialState: CartState = { items: [] }; // <-- array by default ✅
+
+function reducer(state: CartState, action: Action): CartState {
+  switch (action.type) {
+    case "ADD": {
+      const i = state.items.findIndex(it => it.id === action.product.id);
+      if (i >= 0) {
+        const next = [...state.items];
+        next[i] = { ...next[i], qty: next[i].qty + 1 };
+        return { items: next };
+      }
+      return { items: [...state.items, { ...action.product, qty: 1 }] };
+    }
+    case "DEC": {
+      const i = state.items.findIndex(it => it.id === action.id);
+      if (i === -1) return state;
+      const item = state.items[i];
+      // if qty will hit 0, remove it
+      if (item.qty <= 1) {
+        return { items: state.items.filter(it => it.id !== action.id) };
+      }
+      const next = [...state.items];
+      next[i] = { ...item, qty: item.qty - 1 };
+      return { items: next };
+    }
+    case "REMOVE":
+      return { items: state.items.filter(it => it.id !== action.id) };
+    case "CLEAR":
+      return { items: [] };
+    default:
+      return state;
+  }
+}
+
+const CartContext = createContext<{
+  items: CartItem[];
   addToCart: (p: Product) => void;
   removeFromCart: (id: number) => void;
-  changeQty: (id: number, delta: number) => void;
   clearCart: () => void;
-  totalItems: number;
-  totalPrice: number;
-};
+} | null>(null);
 
-const CartContext = createContext<CartContextType | null>(null);
+export function CartProvider({ children }: { children: React.ReactNode }) {
+  const [state, dispatch] = useReducer(reducer, initialState);
 
-export function CartProvider({ children }: { children: ReactNode }) {
-  const [cart, setCart] = useState<CartItem[]>(() => {
-    try {
-      const raw = localStorage.getItem("cart");
-      return raw ? (JSON.parse(raw) as CartItem[]) : [];
-    } catch {
-      return [];
-    }
-  });
+  const totalCount = state.items.reduce((s, it) => s + it.qty, 0);
 
-  useEffect(() => {
-    localStorage.setItem("cart", JSON.stringify(cart));
-  }, [cart]);
+  const value = {
+    items: state.items,
+    totalCount,
+    addToCart: (p: Product) => dispatch({ type: "ADD", product: p }),
+    decFromCart: (id: number) => dispatch({ type: "DEC", id }),
+    removeFromCart: (id: number) => dispatch({ type: "REMOVE", id }),
+    clearCart: () => dispatch({ type: "CLEAR" }),
+  };
 
-  const addToCart = (p: Product) =>
-    setCart((prev) => {
-      const i = prev.findIndex((x) => x.id === p.id);
-      if (i >= 0) {
-        const copy = [...prev];
-        copy[i] = { ...copy[i], qty: copy[i].qty + 1 };
-        return copy;
-      }
-      return [...prev, { ...p, qty: 1 }];
-    });
-
-  const removeFromCart = (id: number) =>
-    setCart((prev) => prev.filter((x) => x.id !== id));
-
-  const changeQty = (id: number, delta: number) =>
-    setCart((prev) =>
-      prev
-        .map((x) => (x.id === id ? { ...x, qty: Math.max(1, x.qty + delta) } : x))
-        .filter((x) => x.qty > 0)
-    );
-
-  const clearCart = () => setCart([]);
-
-  const totalItems = useMemo(() => cart.reduce((a, c) => a + c.qty, 0), [cart]);
-  const totalPrice = useMemo(() => cart.reduce((a, c) => a + c.qty * c.price, 0), [cart]);
-
-  const value: CartContextType = { cart, addToCart, removeFromCart, changeQty, clearCart, totalItems, totalPrice };
-
-  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
+    return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
 
 export function useCart() {
   const ctx = useContext(CartContext);
-  if (!ctx) throw new Error("useCart must be used inside <CartProvider>");
+  if (!ctx) throw new Error("useCart must be used within CartProvider");
   return ctx;
 }
+
 
 

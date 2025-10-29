@@ -2,6 +2,7 @@ import { Fragment } from "react/jsx-runtime";
 import { products } from "../data/products";
 import { useCart } from "../context/CartContext";
 
+
 function formatPrice(cents: number) {
   return `$${(cents / 100).toFixed(2)}`;
 }
